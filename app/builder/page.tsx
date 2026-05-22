@@ -66,16 +66,21 @@ function BuilderContent() {
   const TemplateComponent = getTemplateComponent(selectedTemplate)
 
   const handleDownloadPDF = async () => {
-    if (!resumeRef.current) return
-    setIsExporting(true)
+    // We use the native browser print dialog because it correctly supports modern CSS
+    // including Tailwind v4's oklch/lab colors, whereas html2canvas fails on them.
+    const originalTitle = document.title
     try {
-      const filename = generateResumeFilename(resumeData)
-      await exportToPDF(resumeRef.current, filename)
+      const filename = generateResumeFilename(resumeData).replace('.pdf', '')
+      document.title = filename
+      window.print()
     } catch (error) {
       console.error('PDF export failed:', error)
       alert('Failed to generate PDF. Please try again.')
     } finally {
-      setIsExporting(false)
+      // Restore original title after a short delay to ensure print dialog picks it up
+      setTimeout(() => {
+        document.title = originalTitle
+      }, 500)
     }
   }
 
